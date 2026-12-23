@@ -2,9 +2,13 @@
 
 Can a vibration rule flag a bearing for inspection before the end of a test? This two-page, interactive Power BI report compares an RMS vibration rule with Isolation Forest on the **same** chronological replay of IMS Set 2. A warning means “look closer,” not “failure is imminent.”
 
-![Recorded score trajectory and episode counts for four bearings](preview.png)
+![Recorded score trajectory and episode counts for four bearings](dashboard.png)
 
-*PNG: independently rendered from the findings-page layout and project data. It is a static review image, not a screenshot or export from Power BI Desktop.*
+*Native Power BI Desktop findings-page export, rendered to PNG from PDF. A separate [data-rendered design preview](preview.png) is retained for reproducibility.*
+
+![Power BI Desktop signal explorer with all bearings and phases](signal-explorer.png)
+
+*Native Power BI Desktop signal-explorer export, both slicers cleared.*
 
 ## Open and explore
 
@@ -35,6 +39,6 @@ The experiment took place in February 2004. B1 had a documented endpoint outer-r
 - **Policy:** for each method, the third consecutive qualifying evaluation score (≥1.0) confirms an episode; a gap greater than 1.5 hours resets the streak. All counts use the source policy. A filtering change explores these fixed results; it does not rerun the detector.
 - **Implementation:** source-controlled PBIP + PBIR visual definitions, one TMDL Import table with explicit DAX measures, and a registered report theme. The portable M partition decodes a frozen gzip-compressed JSON snapshot. Refresh reloads that embedded snapshot; it does not fetch newer repository data.
 - **Checks:** run `python powerbi/check_snapshot.py` from the repository root. It verifies the embedded records and every score against the published replay, independently reconstructs all confirmed episode starts, checks both lead intervals and checks report-field bindings. In Desktop, use [checks.dax](checks.dax) to check the measures after refresh.
-- **Verification boundary:** project/report/visual JSON was checked against Microsoft schemas, and the figures and underlying records were checked offline. Power BI Desktop load, DAX execution, native rendering and slicer interaction were **not** verified in the authoring environment. This is report source for local Desktop review, not a validated PBIX binary.
+- **Verification boundary:** project/report/visual JSON was checked against Microsoft schemas, and the figures and underlying records were checked offline. **Windows Desktop check (December 23, 2026):** the pre-opened matching report refreshed all 660 records, rendered both pages and the expected headline time intervals. Selecting B4 changed record counts from 660 to 165 and evaluation counts from 276 to 69; clearing the selection restored both. Both pages exported as native PDF. The existing copy was visually and numerically reconciled, but exact-commit Desktop loading was not separately attested. The separate DAX Query View acceptance queries were not executed. This remains editable PBIP source, not a PBIX binary.
 
 [Report folder format](https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-report) · [Semantic model format](https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-dataset) · [Model and evidence notes](../docs/model-card.md)

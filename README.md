@@ -5,11 +5,13 @@ Can vibration changes help prioritize inspection, and how much additional alert 
 
 ## Power BI interactive report
 
-![Bearing replay: B1 warning lead and review episodes by bearing](powerbi/preview.png)
+![Bearing replay: B1 warning lead and review episodes by bearing](powerbi/dashboard.png)
 
-*The PNG is a data-driven rendering of the report layout, not a native Power BI screenshot.*
+*Native Power BI Desktop report export, rendered to PNG from Power BI's PDF output. All slicers cleared. The image is static; open the PBIP for interaction.*
 
-**[Open the Power BI project and instructions](powerbi/)** — download or clone the entire repository, open `powerbi/BearingReplay.pbip` in Power BI Desktop for Windows, then refresh the embedded snapshot. Compare the two detectors and explore bearing/phase slicers. The source and metrics passed offline checks; native Desktop loading and interaction still require verification.
+**[Open the Power BI project and instructions](powerbi/)** — download or clone the entire repository, open `powerbi/BearingReplay.pbip` in Power BI Desktop for Windows, then refresh the embedded snapshot. Compare the two detectors and explore bearing/phase slicers. Offline source checks passed. On Windows, the opened report refreshed 660 records, matched both B1 alert lead times, and selecting B4 changed observations from 660 to 165 and evaluation observations from 276 to 69. The pre-opened copy and exported canvas matched the repository design and figures; exact-commit native loading was not separately attested.
+
+[View the second Power BI page: Signal Explorer](powerbi/signal-explorer.png).
 
 ## What happened on Set 2?
 984 original four-channel files → earliest reading in each clock-hour → 165 snapshots × 4 bearings = **660 derived records**. Per bearing: 48 early reference observations, 48 calibration observations, 69 later observations for chronological evaluation (276 evaluation records). **No independent experimental holdout.**
