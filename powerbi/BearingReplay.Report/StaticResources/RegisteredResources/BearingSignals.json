@@ -1,0 +1,12 @@
+{
+  "name": "CleverStreams | Bearing signals",
+  "dataColors": [
+    "#008379",
+    "#E9904D",
+    "#657A80",
+    "#90A7B3"
+  ],
+  "background": "#F8FAF8",
+  "foreground": "#173640",
+  "tableAccent": "#008379"
+}

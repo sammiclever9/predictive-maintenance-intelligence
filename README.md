@@ -3,6 +3,14 @@
 
 Can vibration changes help prioritize inspection, and how much additional alert traffic do they create? We replay **one** real University of Cincinnati IMS bearing experiment hosted by NASA, comparing a transparent amplitude threshold with a multifeature Isolation Forest. This is not a client deployment, a remaining-useful-life model, or a calibrated probability of failure.
 
+## Power BI interactive report
+
+![Bearing replay: B1 warning lead and review episodes by bearing](powerbi/preview.png)
+
+*The PNG is a data-driven rendering of the report layout, not a native Power BI screenshot.*
+
+**[Open the Power BI project and instructions](powerbi/)** — download or clone the entire repository, open `powerbi/BearingReplay.pbip` in Power BI Desktop for Windows, then refresh the embedded snapshot. Compare the two detectors and explore bearing/phase slicers. The source and metrics passed offline checks; native Desktop loading and interaction still require verification.
+
 ## What happened on Set 2?
 984 original four-channel files → earliest reading in each clock-hour → 165 snapshots × 4 bearings = **660 derived records**. Per bearing: 48 early reference observations, 48 calibration observations, 69 later observations for chronological evaluation (276 evaluation records). **No independent experimental holdout.**
 

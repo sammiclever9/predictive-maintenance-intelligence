@@ -1,0 +1,11 @@
+// Run after Home > Refresh in Power BI Desktop DAX Query View.
+// Expect B1 (1,2); B2 (1,1); B3 (1,1); B4 (3,2).
+EVALUATE
+SUMMARIZECOLUMNS(
+    'Signals'[Bearing],
+    "RMS episodes", [RMS episodes],
+    "IF episodes", [Isolation Forest episodes]
+)
+ORDER BY 'Signals'[Bearing]
+// For a separate query: EVALUATE ROW("Rows", [Observations], "RMS lead", [RMS lead], "IF lead", [Isolation Forest lead], "Reach", [Shared reach])
+// Expected: 660 | 66 h 20 min | 64 h 20 min | 3 of 3.

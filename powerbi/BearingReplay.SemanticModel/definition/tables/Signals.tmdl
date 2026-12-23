@@ -1,0 +1,135 @@
+/// Set 2; one row per bearing and retained acquisition time. Source clock is not assigned a timezone.
+table Signals
+
+	/// Fixed B1 first confirmed alert to final raw acquisition, deliberately independent of visual selections; not time to fault.
+	measure 'RMS lead' = VAR _m = MAXX ( ALL ( 'Signals' ), 'Signals'[RmsB1Minutes] ) RETURN IF ( NOT ISBLANK ( _m ), FORMAT ( QUOTIENT ( _m, 60 ), "0" ) & " h " & FORMAT ( MOD ( _m, 60 ), "00" ) & " min" )
+
+	/// Count of confirmed episode starts under the published three-snapshot rule. Outside evaluation there are no scored episodes.
+	measure 'RMS episodes' = SUM ( 'Signals'[RmsStart] )
+		formatString: 0
+
+	/// Maximum normalized detector score across selected records. A single bearing and timestamp returns its observed score.
+	measure 'RMS score' = MAX ( 'Signals'[RmsValue] )
+		formatString: 0.00
+
+	/// B1 evaluation trend at each timestamp. Other periods return blank.
+	measure 'B1 RMS score' = CALCULATE ( [RMS score], 'Signals'[Bearing] = "B1", 'Signals'[Phase] = "Evaluation" )
+		formatString: 0.00
+
+	/// Fixed B1 first confirmed alert to final raw acquisition, deliberately independent of visual selections; not time to fault.
+	measure 'Isolation Forest lead' = VAR _m = MAXX ( ALL ( 'Signals' ), 'Signals'[IfB1Minutes] ) RETURN IF ( NOT ISBLANK ( _m ), FORMAT ( QUOTIENT ( _m, 60 ), "0" ) & " h " & FORMAT ( MOD ( _m, 60 ), "00" ) & " min" )
+
+	/// Count of confirmed episode starts under the published three-snapshot rule. Outside evaluation there are no scored episodes.
+	measure 'Isolation Forest episodes' = SUM ( 'Signals'[IfStart] )
+		formatString: 0
+
+	/// Maximum normalized detector score across selected records. A single bearing and timestamp returns its observed score.
+	measure 'Isolation Forest score' = MAX ( 'Signals'[IfValue] )
+		formatString: 0.00
+
+	/// B1 evaluation trend at each timestamp. Other periods return blank.
+	measure 'B1 Isolation Forest score' = CALCULATE ( [Isolation Forest score], 'Signals'[Bearing] = "B1", 'Signals'[Phase] = "Evaluation" )
+		formatString: 0.00
+
+	/// Companion bearings flagged by both methods, evaluated across the full frozen replay.
+	measure 'Shared reach' = VAR _companions = FILTER ( ALL ( 'Signals'[Bearing] ), 'Signals'[Bearing] <> "B1" ) VAR _flagged = COUNTROWS ( FILTER ( _companions, CALCULATE ( [RMS episodes], ALLEXCEPT ( 'Signals', 'Signals'[Bearing] ) ) > 0 && CALCULATE ( [Isolation Forest episodes], ALLEXCEPT ( 'Signals', 'Signals'[Bearing] ) ) > 0 ) ) RETURN FORMAT ( _flagged, "0" ) & " of " & FORMAT ( COUNTROWS ( _companions ), "0" )
+
+	/// Normalized reference cut-off; a crossing is not itself a confirmed episode.
+	measure 'Review threshold' = IF ( COUNTROWS ( 'Signals' ) > 0, 1.0 )
+		formatString: 0.00
+
+	/// Bearing-by-retained-timestamp records in the current context.
+	measure 'Observations' = COUNTROWS ( 'Signals' )
+		formatString: #,0
+
+	/// Observed evaluation records in the current context.
+	measure 'Evaluation observations' = CALCULATE ( [Observations], KEEPFILTERS ( 'Signals'[Phase] = "Evaluation" ) )
+		formatString: #,0
+
+	column Bearing
+		dataType: string
+		sourceColumn: Bearing
+		summarizeBy: none
+
+	column Clock
+		dataType: dateTime
+		sourceColumn: Clock
+		summarizeBy: none
+		formatString: yyyy-MM-dd HH:mm
+
+	column Phase
+		dataType: string
+		sourceColumn: Phase
+		summarizeBy: none
+
+	column RmsValue
+		dataType: double
+		sourceColumn: RmsValue
+		summarizeBy: none
+		isHidden
+
+	column IfValue
+		dataType: double
+		sourceColumn: IfValue
+		summarizeBy: none
+		isHidden
+
+	column RmsStart
+		dataType: int64
+		sourceColumn: RmsStart
+		summarizeBy: none
+		isHidden
+
+	column IfStart
+		dataType: int64
+		sourceColumn: IfStart
+		summarizeBy: none
+		isHidden
+
+	column RmsB1Minutes
+		dataType: int64
+		sourceColumn: RmsB1Minutes
+		summarizeBy: none
+		isHidden
+
+	column IfB1Minutes
+		dataType: int64
+		sourceColumn: IfB1Minutes
+		summarizeBy: none
+		isHidden
+
+	partition Signals = m
+		mode: import
+		source =
+				let
+				    Snapshot = Text.Combine({
+				        "H4sIAAAAAAACA5V9zY5mOW7lu/S6nJBIihJ76cG8wMA7w4ueQRsw0GgDhj3PP4fkjXJM1kddJhJViCpEHuhK/JV4yH/+5z/94/zTb3+iMeQfBv3DpH+a489Mf2bD//1ff/3Xv/7HX//+f/76p9/GjyNzKw35bf4YY9A0pt8G/vz9v/72t/jXv/z2AWz+eXwCszHX1MP+4+HN01YDjD6DHd0T6zH8qJu3OewrFpcLG1OFHGsek2UNLKmwjp21/COV8blDZgNsFR95tuo428FoDe1AabUusbV3QI2lOndnw3axLnyibXEsI80zfcU6BdZedvb2zV9rbRbtiJhVC7M1bLhUrL0m79EAo1HtvqpNjqMcJHPuhrzSrMDmVHOJ/4HdH4s7+0+V8J8lvE7sGb5W5HRWxhXYobVU4gAI4jv2Gxj/06j2bOkRYfU9E50Te9gAq/ZsnXHG4PhMg/gTNcCqPVsmNEcowBQ9u7Uyrq3PkjF9ZQe/f+g0wKQ6AEgZzsDB",
+				        "WEj2ng2wymTAGE6ZfgALcgHt6nymVisTgUjEAewNoZUG1q4MkNoJ46/EdIw7UnZKwVBjCTAcpq3VwCpNhuoZlvYHGkrWOMpZm4w1hcL+wAAd+KgGWCX+Cvk3CRfHsiYNa4BRaWYP0YqVMa0j1jjLyRf7A0H1lS2luQc3wErxP4ZP47Q/HmM0JKP0mLb4zBO6tGB+9uysrBJ/hSkLyVBEB5N25zBLlyky4SwjXoFszIbIli7zyBoZFiwxxgl0RLaSfyg2IpXYMVmiuyP/tcvE+Q33k3CZCBiZGiJbu0wh6GaaMvhyG439r13mJOzUCbCzpSH9pcO0A4SEskOirxsmtb88kPe0/Roe5d3FSe0vbSrJY67n4bGlAUZlKCVEEbAgkpoD+98AK/2lWzBK6w+t0tVZWWUwNiEsPuF8F765oUtS+8szWU3D/GP7hd7DArn4S8TDa6QnR4CmuhtguwwLoJsaWk4IF0dHMk4dFSDsDJFdDDHRzleWFsN3LGI8d3Iw",
+				        "sg0F+OYx/8df/vZv//s//vKf//bvf3+OkxBbh5V1Y/QeGMt3l/kz2oHUm4SdRe7VSSfku9P8Gc6m460M9KBd1PlWvnwrUh1NbUdm18CS+kttLkpbe2wjbm+c6Te/+Qc4BBgrFWGbziGd1Wm9cdB4TVsELZXxHtTKd+f5MxwMiG5dGfGZ7ZaUnBIOdkNPxGmbzlyrJSV2+Vg4F8m0k1jFGnBUawRcAjLPOAqsFIakcRRUq8RGxAcVizhyI6KRhvGli0rss5Y9Pt4gKw0jR3zRMOM0mZsmD36Vk/Xdm/7xJIRgekPDSM67nVvf3ekfdm4uhEbPp24d8zTg6p1D2OyRd9omtvXun9d3l/oHnUC4NVbYYd0Cy7IacKU9sQG/zHmpgOhhEDfQLuYEKp/OS5htS2dttTXZsqGuceOEH1TmbsDV1uS4O0042xNmqiMm5+okWDX1FZlCS4Zra7IRg1N4RPjq5SnNO9zFvx7EbnIyXJ0I5RY14ObFOLkmRCg3kWGN",
+				        "1RDii4NFLD0pbR1iJ9++BhzXQjwQGcbHQvpg27mhsfOiE5PUUozhE3WexsnWPhYZDBQsM8rFc0zu7N1FK5BsycjYVTbP2RGUi1YshK+2M66WoauhsxcfC7+DjHc9gkLHGjp78bGeNsg86SjMPcU73MXHLr93Dv8PF7Yb+n9xsAjrzNJywjzxXB04ulmnaZmpEq2OVaeLQsCoT85Ywj/0PazTm3+Fu1eL+xWVxUrvn6o3B2s0l0eGP/aAx5H3q2e9+Fekgv6uEYGOGQm/J9N686+H4VPzlgtZ/li7A1fbEl3TMyf/ceFcG9m5XhwspJYFBiDgdA+m2YArbYnB0UCj5g/kwAeqzw2wwpI4xphqkSH6LYI1rvS09K+ACxxEOEs6OHb5xoXQ2hLyDeebR/2f//cvf/uv/17O4IMg8wQiIiaZDZX65lB/QmNP5CKcjm+cxxpoVKGR39MjFPFlQiwMUZzLBdsZNRqXaBCElWA8ZXdE7Jsz/QlMkHsgXg00NyOh",
+				        "TjPRkPCMj2irQkP6DJsRaLRsnHczqd9d6U9oiKXn1JNrI1jMDtou0CZiS88cQhN4zUZ4qd8d6U9otA9M0XzQEJJ0BMTKtU3yrYsvtWPWWRuVqrC3mnytDTG1NtZGlSr4CZzznMIYRKMhb0QlmhAS8VjbUOXFjTOlShXIHQuUKwSZxj7yum/7ux/9GY3d3VHovzFyB2qglfsGZzeRk8fakPXa+0PR/u5Gf16bDmRFjy4gdXvP7/d3L/rT2vb2CD/QeJsIdfatsiH+O/B7K+0m9H929m2VaGuIvyoE2tzzPaTc313oT2iMGHCGsVx84Js721aZEA/71GYU3iwgD+p8aGVCkMEcYQk0Uw/tG2CVBTF/JYLWJ1gAv6OVztSvzghBYKCtyHwbaJUm+LMMj5Q2W4Jkt6EJpTP1VFd2OtP+2ipNABASA4rowwTZ5GpIW+lNFbkQ6Qwf4wVHRzqnUGkCUgNmDyZ/Ca3ShAX5Dzf1SxJSqQKs+CJo/a+hVapAcDBj",
+				        "SXgFY1uNsHnX3pT8JX2mBdkHwZI0zrT0pjR02vOlMvGpo7G22psqnfX4mAMNo9UAK50plAmxZSj9PKPx5rkvvhThn3ntXgSFcDHvad+5+VIkP5beb25Rei/fO7UvJZijpSvWBleq8/3i8lx8qSBeG5kqbMRKMOkNtHLf/G1rZQbpvu+czr5JqaXLMtYSg518f/c8tSfd/hCwF6VtW/DznZVV9gNelLdXhKTGc7y1f2UKJdourTgd5sdSttdWulKvj/N7u/9vbW9oVvorJMpePOZom1bjpedcfCkhD6LUBNi23ahKO7UvRbwL22a/iEZl1LDFa5gSDcaIG2C1K53xjpWHwPA31ECrFAGGmxju75eOtHSlqvAutlPcEME1QvtTu1LWGUVIEaLCyllLQCpVUETifpah9Mh5mRrGrXClhAQLPoopkkpsGr/fZ53KkxKs+GTk4PwLfvnUntQEtnKd9WtopSZArxgbl34ZaWVj1wpPig81/1IJMKRZNBriUXpS",
+				        "2KJhz8qQnCJ9fl2aVZ6UfsCru2e2X9g1qzwp0JYCkOIMvJBF31MYqzwp/eCNnIozblOJi7wGGhdoiniXmCKyFyiYdT70s/1gN5QIeOPydEad5nuAapUr3e5K/QHxRNA1EHe9X9BY5UqXP74CL5J5B130sSCPmmwQT2tX1JAiCkew+tG0UY8NcnCKsLY7WSbjCHXA6uq+Exf1XnOFpE0bUGVt60BcFcVl/ui8hjSwpC76jGsnLxREhrVmA2vVNbe+nnhkMlhK7oBpWSbr8WhW58w9P7s86rFBEOGa84TyM+FIP4bM1KSD+D2M5GciaFMdnc8sa7vF/Xk8CA3I7hgNwahrW4W3O0//zE1nz4YqlbWtxshk89kb9gNH0TiAsrbVAyp53vjgSIk7Kyvln8koq/s8BPxM+aImHWT7bVGWz8mEwn+s26AmHWSLJ3hJkxBkoaeBVZbDe6G45P7DSApzA6zcMj1iJwv1zatdOltW2gzzcsgs4hVTepfZCxtEz0Iy",
+				        "Rcm6gGbpaoCV1a17evFX7tma692c1XQQWCA656kUn3MskQZYWd66Jx0NPV/Yvc+lBtQkhOAst+UBwOAqS+Mza0KIl+9liYYu5Tkbp1m6zAODRkFI24sR+G1rgNUcMuz/CD1nr4XgxgHUTpOWaKzMaz42tT6zJIQ4h2amBiysSxuKXrtN6CNp+mC/MR0NRS/d5kHG4xd0yYfSQZ2VlfXdayOviNPkMREodE7zQgnZEV94Ccow6hjH2m3ONYc8XEUEaaNhz0q3Cd1kDuMIEUHQPRsmqKaEIIxaT8WTbqytIWel2/S8LpYTNBqd0hCNC4tSEK9HWRyiobHldc8urJBNC/+Eqzue909ugM2aYDtG+k04OqjqboCVVoPVK+IeJwxllwZYzQqZwZBzFwBPRbOBdWORESWY6dirA1YaDSj6/JKyuVofWdoMjj9B49hOSVsNsH3xTZL1iLwiDG2AlV7TWQP2FDceO9oRjJIUMuBP6CFLw2ZbY/8vRauK8Gxn4GiI",
+				        "rUgbaPOCRvFkGXZbEN82tu1Ws+r3ek/Nqr+Rj8aR3kghiGoj/fXEYkx7dwRXXsge4oW0uXWTWwexLlsncCe5dU5h3A1duJSsejhFAecveR6DN+AutBAsSudDRfKn7c7BnpvUQeh25j6IvXdn7y6F3DSTUeOFq2INGb4UrHqd+lMVfnjvlh251Kx68JJXJnvBDFtD9y8lq8ihvlh0PPMJ/h3uohFjIu9JntT2Oo9XKbmSQjbcnz4sdvisdRpoF1LIYDOdT4+JRe+p45UUsp2Oncm7VyeKdVZXbx3y7G2WTMuBiNBWA+5iTBhxSBCl4Pf9yqJzEhdrAgPHT/yG8EsWNeAu1mStsx677pVxczbgLgXw06D9EZHrGLzfU+8rLQQB6qQVReZ7+ntL5yjsRkZ6ek4g06ItsyEoN9qljGwp41cDNg43PnbeSGZCO0m5cBf0HktcWSFedzo079q8wrYBxjfu4PBaKg9NEKYsswbczb86BTGSI0YOp519u2jE7/np",
+				        "9rrMfTqLqzUCIuJ0hKio50PBNnuF25dvtZOJoJP01u4cxIV1yTpOtmDBymhoZ3EXRsj0mlNJXuPe1jF1N0YIzjI79CCi8P4uDbt+cbAIJeTpg4OgaTcM3cW/qpe4BMPEH22l48Fu7nU5s+ELzeS8ivCVE6ILIZ0mm244t6GBdglM/JoyHdiG9xLjBtwtMqGTnJDlzWwawfWVE4JYSbKNyvZHv/Vu02+cENcIHtkVB8YTaf9swNXGBKbNls3sWKJrrM7e6Y1LvzT7jCz2N/XO3u2bgnl7l8c2rfH+tKZX96r+1nTyQcwJMJ2PtctRiMqKzIQXDXrPEUuOiC+OzojUehMCqP3uDkuKSGb9WFDQpAgqNlZnaVQubR6Y3nSHSHGYGyJclOKEZTrZTOiHP8vD8zcOtSjFiSuJIfrVDA7xnDTOtCjFiRBnrWxTR/BjWxuGqajESVe4IqzxCw5ruMKSIRLvMjCZlI9sorqls2unXto8mn7Vy7Qmd9CsXNtSqFZq",
+				        "vfPfrKH1VCoCwHa2RnCVQJDekDYqNUERWxqn7MKUrNXQKyo1AZo5eT3cYzrrNASE+CIg0K3kqEPw1vudVckQieTBZtDwkIsgP5zviVfJEIl+F9sfAMOCiOg43ECrLYi7gqc/hdOTWmurLYgcpCJPk8tt6/3pomSI5J2yjLwHDvF9j0ZKhkiwhN0DRjjt/O/G40XJEMnaBm/7ELck/npxOvu2a68wJqWenul/OvJW2RAcJwJ8emp7th7pfKmVaFCr6GX1A8LhfRcbX1o6U++pGrWBgXa8JqGBNsu1Db/Sp69an/cCk107U/NX2BNtaGEpJ8/3lGbXztTmhPhGbull8Ue0szap13b4hKOH2M11VmfbVrk2r6SJ+wK353N3BKT0pn6BDhOpoVgeFWpDTUt3auTtBfJWGdJ2mDtfWrpTg8CtPIV4I2/Yo9Kbwt8RoqL1tGrVz/04qcUQ8W2zjUw8AnwI7mncAe3amxp54BClPtvT1TMb21Z7U/u91gcxJTyW",
+				        "NFSBalVYIzuPIm3AV5/XDz21M3XZhdKH7Ho7lPmeyJzamZqHpZLyAQ9t5z0UPLUztUEIjLITBelo+KtT+1KkCb40+Wrno9pZWmlAmJAohHwcoPJ4r946tS81aCWftLtzDuiENtBKAwKlmjsuVw8k17uQNtBKA6IkyMPjS5F28OdWq9TiiDia10BGbVOU2DB1hLe0IGsIhFazlmI5s+4drfaloiMbFHlHXu8f0/jS2pfiREcUnQN4+p0eN9CoPoXx7JtzdvZZDbBSFQ7BGUeFn23o6e6oQt28YHivs0jB4zJPtLNtZfMCN7sUUYPBmiAgaShW3byAEUGPkR0kkK6paPR8uKPtshWCd8FMKhexi0tnbadEY/isI9nz/3hnhAZa2byAl7IkCxEBJiJ9eUcrSSJ+z+itYJ/hBtYwvDXZ0rZ6xpasjkPZQGK+oJW0QURuBCuSLTigo6shu5fWBQxLfpK7qSv5iHc0u9AtYc6IsomKLv9pNdCqfWP2Lh57JoHF",
+				        "pPHSazXdEjlMtJ/PFjQig3cDrdw357wlI+m/j/QNrDIgkH1vVM7Z8cH7pnIDreRb7oNoTbNzgfe5fr+jsQvf0kOQh4M/4fzoY+0a90gi5p0tdmQd5tdv42NlATdHhiy1FaVcbj5M9SO3l3skERMPUOPx+SwkuR/vPbk7MmRtO3HteZzY+5nCzM2ZIXB7svJifHrrpN1Z2arA3CmvfLuHQ/5oOrg5NIQYwULGpowc7WMmxE2WiPcwpriN9ZNEAt7ZsVNt//Z3pqz2o+V9DRtgNUvE5PeqXh950xCystwVme2RrLb0fvunIxh1uSsr7WyiC2smnzN47rJEnCQV4q/wyV4Z1gCrWSLH8qbCm8siQ3sVswtLxK9Nd5Zx+LX/Z2vGTZbI8baKT/Gyv4CP1QAr9wzeckTpEKIqXp/bs3OTJgL39nzmXttbI54GWF3v6v244rXaY9slnZWVUxPIn+bimnPSdNJUA6ycNMTbx/jkcAgERa2V1UXywx+Ec2wR8pZ3",
+				        "dbrSRHhF4yZnkMMA7Q6YlR5gPJyf4b+u71AlScTcmz/8xaizaGx/TRIhMcv2kV4zsE8HjMqPRMg9n690NmNDZGct/0zPBdGBAfr83MJNkkjEZjECZpOXuXTOsiSJRDu6uITxBpId81PPDFGvqY6PhDM5nzsVc5ciMsfKy6HoyDpmZ8dOvTIoQNI0PSX+mDxxd2qI1z3mwwhST/t8781NigjsNJJryk72lGXkr2Alr3jMPR5WgdcYcAespDvAZm/K9x/vgSON0yx9JvZsW5KkTA6tdyt7o4gM+51Yxs4A7YDVNsObjGVXVzlIKU4DrJzMN/wI80kkWqg2sKotWz7BISJQJYvQqgEmNX9UdD0dhBFPnc7KSpMxeeUMHijV8OvRBpjWW0aafeZp8Y5iqlewXROu9vNGwF69PzqHWRoNby2fj7NwmFiaNcAqo8HQgChO8PravT6/3nObI7JYJYa//DiE1FCtA3epYLU9x8ObIL/4anxqXcLqKYpysOJ9KJLQ",
+				        "WQ24SxGr1zdn9O49GEZH3i5FrOIVAVldQIfmbIDdqrqn7eymvZlhMjufeqnqVpkjmanOOSbrfOqlhhVme4arcp52QcDiNkeEYYael0sa0NzW6m5FrMgR4+XBOwf59NB3uBtLxInVQYjZPs9ldqTuNjoEB5FNJ/Cx3iii8bG3MtY5YSgzBPGM9j2eudJEorA7n6SRWfF5t3RXmggsiDwF9l6tr4MacJeu8D6LZOWFB9Kzxh3FlSdi08so8pLIBxFIB67eO4Hi5zWdz9X83KGb2zQRdU+frtVfNo420C6zQxDbzCCZHq810tP51CvnDLY9khhBDEDvhv3KElGvDjhZ8Ug+eqmzdZeieLhEzbdpBNSj9a12K9iHCUgNkzX13bJfSSLwNOexnWw+z7WxdRcX61KS1mTQGmwNBbuQRJAaUdxvem9Vjs5373CX0m6vkMlbWFgB2+8e9koTCUZtzhX1Hvif26NxmyeCyIujITYykYUz5oaKXXwsn8Mjp1HGIXfQ",
+				        "9iWa4Elhm46zRJZ2tu5cxARpb1Adt882Fm7Y9YuLXV7anaETIeocna27uFhRkqAkwRAbEurOwV5crMBw5kWGl8rZoYaKXVwsYhNoxc4yrcmNV44rVcQfNaNTsXci0PF5fAi3qSLLX+Iz00eWM9Z78HTliiw4whzQHUHZ0AbaJTrxfhArDbuQd0powN2oIvzct+wRnfA633qjncEAZGmP79znVsPcpop4DS/pkwz72LXVgLvwzqAW+c7v9bcmuyMn+xaKIXrKYnss9fOAYW5TRZxESJGLqek5+/0a504VwReGe8DHele3zsnWVJHjI4vTANAezt5voJWV3rLzXtvpGFt4zAZYWdInfiuUkwOhr0M7p1pTRcQn3GapG+95Pg+B5TZVxNu/5M3QNGhr50PrOm+oUzS4hU33anRqWJKaKhJNc5SeLodzdwxJzRVZk7ITgbcRgJc9nbVduCLj4a+N4P12lmb10jyhi8ga3wsL3EC7UEW8OFOTKgIt6JzohSmy",
+				        "6KtIcwaFvaHydW0rdIk4b/U9SuTRUISaKSKEXwvKvw/49blQb2h3psj2ljfZecjrVLSBVu4bO1cq3Mz2toSNL70xRRbc/cmxrYb/OKOztnLfENDQ09tAWMdQaqCVBoT9KifK5tSJQGKrgVZaEFHXrDC83iGCqfOlWqsCXJZmibExMrDZQKstCPwxPy//6oMsOvtWWpCzz9ZkdAGLrCVvpQnBX/99BBzN08hr9o12qU/zOW+5QD3prX3phqZzNnCBOYGtlAZazZry+oFoBLUFcLsjvbUz3U4KjRsXP4XxmQnATaoIJEQly1vVdV7fg8sLVSRLE1J6xRsQS+dLa12APcoGctt1zLihC7U39U4wkqxhM++40DnTU/PqnBN2vopYxupIb6kL3nNI01oO87a6jS+lC2sKNimqHTwK8RaDDbTanx7LYeN7OJ9FGwJSu9Moy5mP0vvFTUNAancKmzEyQPKAJMdT3tEuXBEv4JKnl6g5vVEbYOWuBT9M8pVwb/nc",
+				        "S5SbVBFviPa8+W72IajvceWFK+ID42c8Dv5w5qr3omygyYXGonEpghgOUf7obNu6uBgEqTsfCtccrUMoqSJjwuvFh/pUa20E0DeqyKCnEhLpGsOx0mmglVQRxDCarHK/4PepPw20mnaJsDKv9aCsumw1xG1eyGbRTy3mi8IySQOrJoqQ96A8WcjrHREaOloTRXwgA0V/MAjuekZJvqGVTBHxnqI50mXEBOTGidasy7hjzJEuddk4t5giQSU6Y2Rpto8G/cwr4BZTxKkrBynCiGp7HAh9ZtVxlyniIxTOyRF1uqY1sEqeCFIisSG/tmsVT2SYVz3Qt5XNN6yaJYKgba6Hi+HzOhoKeqGJMLyB2i99Zk0T4bXmQ3eg7XWqHbSS7rBkR+VJf20XmgjSDX/Et19Dq2kiZDkT4xfAyhm5i5ydniMpgXZ0NtC4HE/nF2052Ki/tpIm4lPW6PwiWjnWj8Tnw+uvoVU0EUS6PpnhZW3SnCXiA7XHyX4DXmH0sbJA",
+				        "mjSRAWNm+sXkKq4ZpD1LxGdLxVW28lhyOp9Z17zuownmDTeHdlZWFrBtm081qBfIcAdr1a3Mfbr8V5U2W+cryx7Hxtk1ddmxw52jLOcCOEf+ZKcS5CxsHbBTD2YYO9vDIu3bH/viSJclEpOcs93UlLw5egOrK17J2y9mu/YhvD/yCqTNEtk7CvO8S5+ez4Vr0mSJRCm6PS90w0cWNsBK6WeP9aKkzjftc/msdFki3gk67uj9YQ1BWwes3LMtCON3NiL1fkfWACv3DFnFym5O08zIOmB1I3lkY88AHB9n9PHFVbrDRMgJn+sR2vGZ8SBNlsgex6sssm0g5Iy0AaalLfv91tp7E+nsfGbNEpnexfhhI9F8V6cbS2TJM5cBQut9AaQBVtbJI3jcKRp+kTvezeyFJ7KRFlP2D/KKVzsNObv6zJg54S+23rC1cQClz4TznY8J0q17ns5nlnXyyA5zYgdi783a+cpKAXyWq86nqSf7cTTAVn2YRidr7p2L3vnI",
+				        "Uv6P1wQEljfiPtyQsponotCgHE3lHZttd1Z2as7D0vDAOr3HTGtl5TAdeKZs07HMuUQd+a8ncHmh/X6G6SCWOtwAuw3TmY9m+oX8aNgMqjkPCMiyrgUhh3zmvEl3lMh2HmoogL+u0Pue3XgiTiiLLmFQg3NOB6s0Gf6EIc+MBy80lAZYPUmEILNhsxHojbM7YKXJ0KHZOQTxOhKoNRtgJbUyJhjloDGYn88l2dLkicCV6Mk3S+Qmiw41wGqn6Uzzp326FINJpMkTMTneQDnAhtOcuAFWUyvXGU/d6Yh4tAFWOk0/QUk+sE1b2jjNW6fz5c8qT6NY2rMjHJciVh8gn3Ybxmjuxq7dRonM+fWpyAiKloDSZ4k4SSo7O0PdEYpqA05qDgsxJYcFVs3bvFoD7lJz5jPjor++Mh85rdXp7SBMsvxv+FAG3Q24S/d/2Nz5dAN1ovxuqP2liHXzzAo2zzSo4UXvo0QQLKjZM6tHiBtid6lh9bOMXite/bcnUWPr",
+				        "LjWsh75mX/kruTWk5FLBilDIR2Im6XUN7QjdpYIVBpNzNIn6yNrPE/ikP0skKDEZnfrtMq0G3G2YCHnJbtbXwlVbA41uIiwzW4J666YtHbjL1sVzasCpCD5XGnC3inhkZtkqms/MeqpXuHXr7E7r6MM5oWOd1emNrnPmysYdEhdHDbiLNfHhC1lRMaLNWudjL9bEYrT0V+rB77cCd5oIgoedkZyXO+q7u77SRODFkMFk8ZPPKJGGjt3GdfnMj2x7AhcmUxsne/GxsHCDkuyA8GsMbWjFxccaotbntke89UBHUG7jRLxSMdm6yKKXdtBqpfBG8TsvfBxZpXOwepOTmW7HfbfH2A24feGwIX3IoqXpzS55NuDORceg+U+FPfzP4oZSXHysu7GYjujDihEmckNOLj5WkbudvGJUb+bLDQtwpWIazYRb3uJ2NJTiNrGLvX4yZxb7jODZEJSLl0V4yPsZnoIUjN7fhq48Ea8RSFKMDwAxWdaAu+ydj/54xpOR",
+				        "LHqPAW5EEU/paOejDpTC6f8NuMveiTz3cIh76HTWJhch9hYaYQCCAUydg7jYE4gG6/PmBI2gzkHcnCxNzjTdn/9251sv5kS8hWnyMHyy07tTvLJETkzxzrE4PPZufevFnCBID4+NSOA0rqTvHJE1TwoJb7+42g20eenOPo9ku+x55t6NfavrWo9PHJa8yPFGzdxBq+takYVJ8uHh9/Pu/BWtrGv1aerP/HmDeg1pHGld1+r3QieZGKRKn9uPSpclchBGLM4RUUuKHnbSZInY8Bhz5HCdwbxbaKfuIz28HCRnU++9Oopa17UidtUdT6fOIMTWNdBqmgji9GHZLMV0LNGG9a17oPuQmSU5iQWbaB0JobqZN8LWHI/sjxjeVrCBxpdJBStptVtHvLi9oe1bE3Q3Illp70/hSzpotQ3BMTxN8tm8Lmo10KheWzRbjQRiIl3SDlq9b+JDl/RpNLbWmQ20S2UrlpNoMvDV3FlbPUYBwUeO6PIhWCbv1vLCEzGe",
+				        "v4/UQoQ5368PLjQRY/bxTSfLNSEj74pV0kS8tGocrwXJdteLxntcU9JEvL5tiEQrqR9mavR5VIG0aCLe5RYLi152P7wT2mT6VCEoLZqIo3kBzVePa4SGs3Gks6xOm97SZGdvcBZv5tRAK1XBjrf6mdlpnNc6DaWvu6BP8alm8aXms/RG50vLLug+ciZ4eV6Yyt6RpIFWdkEf+2vQlHm3D1mNI931IcwIe72DOVz+Gg0LUntTv7IZ4Zu9sGCINCxIPVHEO+lGjTKAOaa5vaPVLBEfWmNx6+3vs9aIkG4TRZb3pZEkqcuWz5MPpEkTAZrBUUmWhc3Pc5ulO1BEfehlBr2IeosZINKdKOJDPUf2cnViI72HgreJIk5FytImp1wWDRClO1EEWdHOaYHL3bztBli5bdGxITKPA6X63GZQuiQRJC4z8/Az1xjEnaWVrtT8WiXef6AO48zTWVtpP7AyySmm7mB0dg60tB8EA0LRXw2htMmxjrDVrtSv3+NFxJz2",
+				        "4J0C5yta7UrxdRwUcKcAeWOq97XVrpS9XznlzA5ov64OWu1KKSpIn9rNbKT9ilYXevPyRg05DcTrLbWBVhV6D+cQ5buU09QLHqJ0B4oc0hwC4K82PkW+86WlK90+mznkzflr3LjNuw0UgTdGRJ8BDSJCOg01LX3pxF5B21eyWebRjpqWRJEou8o2aPHARe/3W7eBIt6FJidA+hgnL556R6N6NIaIeYPRiAl30d5OmlwRWkHPS+n1etXOl9ZcEa8d8W5gEY5bMVlVmlwRDj655JeazzJ8RbtwRWB2h5d25SwbvxekDyQnaXJFlkMNfsbhQJLfHf2FLOKdI2OafZ/0cCGLOCEjuu79ElplQ/zJcuxngA2NbKf6tm2VCTFvkKMJJkEb2Y2lfTYhBBOymZJSt3za4h940f/y/wCg+strhsgAAA=="
+				    }),
+				    Rows = Json.Document(Binary.Decompress(Binary.FromText(Snapshot, BinaryEncoding.Base64), Compression.GZip)),
+				    Untyped = Table.FromRows(Rows, {"Bearing", "Clock", "Phase", "RmsValue", "IfValue", "RmsStart", "IfStart", "RmsB1Minutes", "IfB1Minutes"}),
+				    Typed = Table.TransformColumnTypes(Untyped, {{"Bearing", type text}, {"Clock", type datetime}, {"Phase", type text}, {"RmsValue", type number}, {"IfValue", type number}, {"RmsStart", Int64.Type}, {"IfStart", Int64.Type}, {"RmsB1Minutes", Int64.Type}, {"IfB1Minutes", Int64.Type}}, "en-US")
+				in
+				    Typed
