@@ -1,0 +1,24 @@
+{
+  "feature_sha256": "834d2e9ea7f5cce23e4d47ca8b9671feb0f0b8c530523682c525f8e14cce353b",
+  "runs": {
+    "set2": {
+      "raw_archive": "2nd_test.rar",
+      "archive_sha256": "b154d5ba1ae5f7f01cdd4f1bde5b08cfdc2f3134d51ad2f6614b1270a86ab632",
+      "raw_snapshots": 984,
+      "retained_snapshots": 165,
+      "source_channels": 4,
+      "used_channels_one_based": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "start": "2004-02-12T10:32:39",
+      "end": "2004-02-19T06:22:39",
+      "retained_end": "2004-02-19T06:02:39",
+      "last_snapshot_is_retained": false,
+      "samples_per_snapshot": 20480,
+      "nominal_hz": 20000
+    }
+  }
+}

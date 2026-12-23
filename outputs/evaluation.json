@@ -1,0 +1,216 @@
+{
+  "schema_version": 1,
+  "source": {
+    "name": "IMS Bearing Data Set",
+    "url": "https://data.nasa.gov/dataset/ims-bearings",
+    "citation": "J. Lee, H. Qiu, G. Yu, J. Lin and Rexnord Technical Services (2007), IMS, University of Cincinnati; NASA Prognostics Data Repository, NASA Ames.",
+    "license_note": "NASA lists other-license-specified; this project distributes only original computed summaries, not donor waveforms or the source PDF."
+  },
+  "scope": "Historical replay of Set 2 only: one rig and four bearings, no independent run holdout or live plant connection.",
+  "methods": [
+    {
+      "key": "rms",
+      "name": "RMS-only baseline",
+      "description": "Centered RMS divided by its bearing-specific commissioning median, then scaled to a Set 2 calibration-block threshold."
+    },
+    {
+      "key": "model",
+      "name": "Isolation Forest",
+      "description": "Multifeature unsupervised anomaly score learned on early Set 2 reference block; higher scores are more unusual, not failure probabilities."
+    }
+  ],
+  "policy": {
+    "fit": "First 48 observations per bearing in Set 2 for local reference scaling and shared model fit. These are assumed, not confirmed, healthy.",
+    "calibration": "Next 48 retained observations per bearing in the same Set 2 experiment; separate upper empirical 99th-percentile threshold for each method.",
+    "test": "Last 69 retained observations per bearing are chronological evaluation within the same experiment. No independent experimental holdout.",
+    "threshold_multiplier": 1.0,
+    "persistence": 3,
+    "max_gap_hours": 1.5,
+    "reference_count": 48,
+    "calibration_count": 48,
+    "threshold_quantile": 0.99,
+    "model_threshold": 0.6808463732504957,
+    "baseline_threshold": 1.1306123516526108,
+    "comparison": ">="
+  },
+  "metrics": {
+    "baseline": {
+      "endpoint_cases": 1,
+      "alerted_endpoint_cases": 1,
+      "lead_hours": 66.33333,
+      "companion_bearings": 3,
+      "companion_bearings_with_alert": 3,
+      "companion_episodes": 5,
+      "early_proxy_snapshots": 96,
+      "early_proxy_episodes": 1,
+      "early_proxy_above_threshold": 26
+    },
+    "model": {
+      "endpoint_cases": 1,
+      "alerted_endpoint_cases": 1,
+      "lead_hours": 64.33333,
+      "companion_bearings": 3,
+      "companion_bearings_with_alert": 3,
+      "companion_episodes": 4,
+      "early_proxy_snapshots": 96,
+      "early_proxy_episodes": 1,
+      "early_proxy_above_threshold": 23
+    }
+  },
+  "quality": {
+    "raw_snapshots": 984,
+    "retained_snapshots": 165,
+    "bearing_records": 660,
+    "samples_per_snapshot": 20480,
+    "nominal_hz": 20000,
+    "feature_names": [
+      "rms",
+      "crest",
+      "kurtosis",
+      "mid_fraction",
+      "high_fraction"
+    ],
+    "test_runs": 0,
+    "independent_holdout_runs": 0,
+    "test_bearings": 4
+  },
+  "notes": [
+    "Default alert is issued on the third consecutive qualifying evaluation snapshot; a gap exceeding 1.5 hours resets the streak.",
+    "Study uses one earliest available snapshot per clock-hour. Missing hours are not interpolated.",
+    "An alert-to-endpoint interval is not measured fault onset, repair lead time or remaining useful life.",
+    "Other bearings share the same shaft and may respond to common vibration; they have no reported endpoint defect but are not confirmed healthy.",
+    "No event-by-event labels support sensitivity, specificity, false-positive rate or failure probability claims.",
+    "The tail of Set 2 includes two unusually quiet raw records on all channels; the last acquisition is a recording boundary, not proof of recovery.",
+    "Changing a threshold or persistence is retrospective sensitivity analysis; no prescription, intervention, downtime savings or real-time alert is validated."
+  ],
+  "runs": [
+    {
+      "id": "set2",
+      "label": "Set 2 · within-run replay",
+      "holdout": false,
+      "start": "2004-02-12T10:32:39",
+      "end": "2004-02-19T06:22:39",
+      "endpoint_note": "Endpoint = last raw acquisition; documented endpoint defects do not label onset.",
+      "raw_snapshots": 984,
+      "retained_snapshots": 165,
+      "bearings": [
+        {
+          "id": "B1",
+          "label": "Bearing 1",
+          "endpoint_fault": "Outer-race failure",
+          "endpoint_label": "Outer-race failure",
+          "metrics": {
+            "baseline": {
+              "first_alert": "2004-02-16T12:02:39",
+              "lead_hours": 66.33333,
+              "episodes": 1,
+              "evaluation_snapshots": 69,
+              "above_threshold": 69,
+              "episode_times": [
+                "2004-02-16T12:02:39"
+              ]
+            },
+            "model": {
+              "first_alert": "2004-02-16T14:02:39",
+              "lead_hours": 64.33333,
+              "episodes": 2,
+              "evaluation_snapshots": 69,
+              "above_threshold": 65,
+              "episode_times": [
+                "2004-02-16T14:02:39",
+                "2004-02-18T06:02:39"
+              ]
+            }
+          }
+        },
+        {
+          "id": "B2",
+          "label": "Bearing 2",
+          "endpoint_fault": null,
+          "endpoint_label": "No endpoint fault reported",
+          "metrics": {
+            "baseline": {
+              "first_alert": "2004-02-18T16:02:39",
+              "lead_hours": null,
+              "episodes": 1,
+              "evaluation_snapshots": 69,
+              "above_threshold": 17,
+              "episode_times": [
+                "2004-02-18T16:02:39"
+              ]
+            },
+            "model": {
+              "first_alert": "2004-02-18T21:02:39",
+              "lead_hours": null,
+              "episodes": 1,
+              "evaluation_snapshots": 69,
+              "above_threshold": 13,
+              "episode_times": [
+                "2004-02-18T21:02:39"
+              ]
+            }
+          }
+        },
+        {
+          "id": "B3",
+          "label": "Bearing 3",
+          "endpoint_fault": null,
+          "endpoint_label": "No endpoint fault reported",
+          "metrics": {
+            "baseline": {
+              "first_alert": "2004-02-18T19:02:39",
+              "lead_hours": null,
+              "episodes": 1,
+              "evaluation_snapshots": 69,
+              "above_threshold": 14,
+              "episode_times": [
+                "2004-02-18T19:02:39"
+              ]
+            },
+            "model": {
+              "first_alert": "2004-02-18T15:02:39",
+              "lead_hours": null,
+              "episodes": 1,
+              "evaluation_snapshots": 69,
+              "above_threshold": 18,
+              "episode_times": [
+                "2004-02-18T15:02:39"
+              ]
+            }
+          }
+        },
+        {
+          "id": "B4",
+          "label": "Bearing 4",
+          "endpoint_fault": null,
+          "endpoint_label": "No endpoint fault reported",
+          "metrics": {
+            "baseline": {
+              "first_alert": "2004-02-17T10:02:39",
+              "lead_hours": null,
+              "episodes": 3,
+              "evaluation_snapshots": 69,
+              "above_threshold": 34,
+              "episode_times": [
+                "2004-02-17T10:02:39",
+                "2004-02-17T16:02:39",
+                "2004-02-18T08:02:39"
+              ]
+            },
+            "model": {
+              "first_alert": "2004-02-19T00:02:39",
+              "lead_hours": null,
+              "episodes": 2,
+              "evaluation_snapshots": 69,
+              "above_threshold": 11,
+              "episode_times": [
+                "2004-02-19T00:02:39",
+                "2004-02-19T04:02:39"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
