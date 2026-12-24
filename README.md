@@ -3,6 +3,12 @@
 
 Can vibration changes help prioritize inspection, and how much additional alert traffic do they create? We replay **one** real University of Cincinnati IMS bearing experiment hosted by NASA, comparing a transparent amplitude threshold with a multifeature Isolation Forest. This is not a client deployment, a remaining-useful-life model, or a calibrated probability of failure.
 
+## Explore online (no installation needed)
+
+**[Visit the live Intelligence Hub](https://cleverstreams.knitcinch256.chatgpt.site/predictive-maintenance.html) · [Open the interactive Launch Studio](https://cleverstreams.knitcinch256.chatgpt.site/predictive-maintenance-studio.html)**
+
+These public demos open directly in a web browser. No Power BI Desktop, Python, or local server is required.
+
 ## Power BI interactive report
 
 ![Bearing replay: B1 warning lead and review episodes by bearing](powerbi/dashboard.png)
@@ -40,7 +46,10 @@ python run.py
 python -m unittest discover -s tests -v
 ```
 Source checksums are pinned. The repository does not redistribute the raw archive.
-Open the local Hub/Studio via `python -m http.server 8000 --bind 127.0.0.1` from repository root, then visit http://127.0.0.1:8000/web/predictive-maintenance.html.
+
+## Optional: Run the Hub and Launch Studio locally (developers)
+
+From the repository root, start `python -m http.server 8000 --bind 127.0.0.1`, then open `http://127.0.0.1:8000/web/predictive-maintenance.html` (Hub) or `http://127.0.0.1:8000/web/predictive-maintenance-studio.html` (Studio). These addresses work only on the computer running that server; for public access, use the live links above.
 
 ## Explore the evidence
 [Data card](docs/data-card.md) · [Model card](docs/model-card.md) · [Engineering](docs/engineering.md) · [Computed evaluation](outputs/evaluation.json) · [Studio replay](outputs/studio.json)
