@@ -5,7 +5,7 @@ Can vibration changes help prioritize inspection, and how much additional alert 
 
 ## Explore online (no installation needed)
 
-**[Visit the live Intelligence Hub](https://cleverstreams.knitcinch256.chatgpt.site/predictive-maintenance.html) · [Open the interactive Launch Studio](https://cleverstreams.knitcinch256.chatgpt.site/predictive-maintenance-studio.html)**
+**[Visit the live Intelligence Hub](https://cleverstreams.com/predictive-maintenance.html) · [Open the interactive Launch Studio](https://cleverstreams.com/predictive-maintenance-studio.html)**
 
 These public demos open directly in a web browser. No Power BI Desktop, Python, or local server is required.
 
